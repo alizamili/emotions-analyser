@@ -9,7 +9,6 @@ import os
 from datetime import datetime
 
 
-# 3. Training and Evaluation
 class ModelTrainer:
     def __init__(self, model, log_dir="logs"):
         self.model = model
@@ -22,26 +21,24 @@ class ModelTrainer:
         """
         current_time = datetime.now().strftime("%Y%m%d-%H%M%S")
         self.train_log_dir = os.path.join(self.log_dir, current_time, 'train')
-        self.test_log_dir = os.path.join(self.log_dir, current_time, 'test')
-        self.train_summary_writer = tf.summary.create_file_writer(self.train_log_dir)
-        self.test_summary_writer = tf.summary.create_file_writer(self.test_log_dir)
+        self.tensorboard_callback = tf.keras.callbacks.TensorBoard(log_dir=self.train_log_dir, histogram_freq=1)
 
     def train(self, train_data, valid_data, epochs=50):
         """
         Train the model with logging and checkpointing
         """
-        checkpoint_path = "checkpoints/cp-{epoch:04d}.ckpt"
         checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
-            checkpoint_path, save_weights_only=True, verbose=1, period=5)
-
-        tensorboard_callback = tf.keras.callbacks.TensorBoard(
-            log_dir=self.log_dir, histogram_freq=1)
+            "best_model.h5", monitor='val_accuracy', save_best_only=True, verbose=1
+        )
+        early_stopping = tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=5, restore_best_weights=True)
+        reduce_lr = tf.keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=3, verbose=1)
 
         self.history = self.model.fit(
             train_data,
             validation_data=valid_data,
             epochs=epochs,
-            callbacks=[checkpoint_callback, tensorboard_callback]
+            batch_size=64,
+            callbacks=[self.tensorboard_callback, checkpoint_callback, early_stopping, reduce_lr]
         )
 
     def evaluate(self, test_data):
@@ -54,7 +51,4 @@ class ModelTrainer:
             'test_accuracy': results[1]
         }
         return metrics
-
-
-
 
