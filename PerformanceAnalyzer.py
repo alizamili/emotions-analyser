@@ -8,11 +8,12 @@ import cv2
 import os
 from datetime import datetime
 
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 
-
-# 4. Analysis and Visualization
 class PerformanceAnalyzer:
-    def __init__(self, model, history):
+    def __init__(self, model: object, history: object) -> object:
         self.model = model
         self.history = history
 
@@ -58,3 +59,4 @@ class PerformanceAnalyzer:
         disp.plot(cmap=plt.cm.Blues)
         plt.title('Confusion Matrix')
         plt.show()
+

@@ -8,7 +8,6 @@ import cv2
 import os
 from datetime import datetime
 
-
 class ModelTrainer:
     def __init__(self, model, log_dir="logs"):
         self.model = model
@@ -28,17 +27,20 @@ class ModelTrainer:
         Train the model with logging and checkpointing
         """
         checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
-            "best_model.h5", monitor='val_accuracy', save_best_only=True, verbose=1
+            "best_model.keras",  # Update to `.keras` extension
+            monitor='val_accuracy',
+            save_best_only=True,
+            verbose=1
         )
-        early_stopping = tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=5, restore_best_weights=True)
-        reduce_lr = tf.keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=3, verbose=1)
+        reduce_lr = tf.keras.callbacks.ReduceLROnPlateau(
+            monitor='val_loss', factor=0.5, patience=3, min_lr=1e-6, verbose=1
+        )
 
         self.history = self.model.fit(
             train_data,
             validation_data=valid_data,
             epochs=epochs,
-            batch_size=64,
-            callbacks=[self.tensorboard_callback, checkpoint_callback, early_stopping, reduce_lr]
+            callbacks=[self.tensorboard_callback, checkpoint_callback, reduce_lr]
         )
 
     def evaluate(self, test_data):
@@ -51,4 +53,3 @@ class ModelTrainer:
             'test_accuracy': results[1]
         }
         return metrics
-
