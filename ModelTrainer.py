@@ -4,12 +4,10 @@ import tensorflow as tf
 from tensorflow.keras import layers, models, optimizers
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
-import cv2
 import os
 from datetime import datetime
 
 
-# 3. Training and Evaluation
 class ModelTrainer:
     def __init__(self, model, log_dir="logs"):
         self.model = model
@@ -30,31 +28,62 @@ class ModelTrainer:
         """
         Train the model with logging and checkpointing
         """
-        checkpoint_path = "checkpoints/cp-{epoch:04d}.ckpt"
-        checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
-            checkpoint_path, save_weights_only=True, verbose=1, period=5)
-
+        # Create tensorboard callback
         tensorboard_callback = tf.keras.callbacks.TensorBoard(
             log_dir=self.log_dir, histogram_freq=1)
 
+        # Modified checkpoint callback to save in TensorFlow format
+        checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
+            "best_model/weights",  # Change path to directory
+            monitor='val_accuracy',
+            save_best_only=True,
+            save_weights_only=True,  # Only save weights
+            verbose=1
+        )
+
+        early_stopping = tf.keras.callbacks.EarlyStopping(
+            monitor='val_loss',
+            patience=8,
+            restore_best_weights=True
+        )
+
+        reduce_lr = tf.keras.callbacks.ReduceLROnPlateau(
+            monitor='val_loss',
+            factor=0.5,
+            patience=3,
+            verbose=1
+        )
+
+        train_images, train_labels = train_data
+
         self.history = self.model.fit(
-            train_data,
+            train_images, train_labels,
             validation_data=valid_data,
             epochs=epochs,
-            callbacks=[checkpoint_callback, tensorboard_callback]
+            batch_size=64,
+            callbacks=[tensorboard_callback, checkpoint_callback, early_stopping, reduce_lr]
         )
+
+        # Save the final model weights separately
+        os.makedirs("best_model", exist_ok=True)
+        self.model.save_weights("best_model/final_weights")
 
     def evaluate(self, test_data):
         """
         Evaluate model performance
+
+        Args:
+            test_data: Tuple of (test_images, test_labels)
         """
-        results = self.model.evaluate(test_data)
+        test_images, test_labels = test_data
+        results = self.model.evaluate(
+            test_images,
+            test_labels,
+            verbose=1
+        )
+
         metrics = {
             'test_loss': results[0],
             'test_accuracy': results[1]
         }
         return metrics
-
-
-
-

@@ -4,9 +4,9 @@ import tensorflow as tf
 from tensorflow.keras import layers, models, optimizers
 import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
-import cv2
 import os
 from datetime import datetime
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
 
 
 # 4. Analysis and Visualization
